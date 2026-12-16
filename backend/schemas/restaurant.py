@@ -7,7 +7,7 @@ class RestaurantBase(BaseModel):
     name: str
     cuisine_type: str
     is_open: bool = Field(default=True)
-    rating: float | None = Field(ge=0, le=5)
+    rating: float | None = Field(default=None, ge=0, le=5)
 
 
 class RestaurantRead(RestaurantBase):
