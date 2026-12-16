@@ -73,8 +73,8 @@ status_filter: OrderStatus | None = Query(default=None, alias="status"),  # noqa
 restaurant_id: int | None = None,
 min_price: float | None = None,
 max_price: float | None = None,
-limit: int = 50,
-offset: int = 0
+limit: int = Query(50, ge=1, le=100),
+offset: int = Query(0, ge=0)
 ):
     """Retrieve a list of orders with optional filters, search terms, and pagination"""
 

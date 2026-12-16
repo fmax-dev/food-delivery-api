@@ -23,8 +23,8 @@ service: RestaurantServiceDep,
 cuisine_type: str | None = None,
 name_search: str | None = None,
 is_open: bool | None = None,
-limit: int = 50,
-offset: int = 0
+limit: int = Query(50, ge=1, le=100),
+offset: int = Query(0, ge=50)
 ):
     """Retrieve a list of restaurants using optional filters, search terms and pagination"""
 
@@ -112,8 +112,8 @@ order_service: OrderServiceDep,
 status_filter: OrderStatus | None = Query(default=None, alias="status"),  # noqa: B008
 min_price: float | None = None,
 max_price: float | None = None,
-limit: int = 50,
-offset: int = 0        
+limit: int = Query(50, ge=1, le=100),
+offset: int = Query(0, ge=0)
 ):
     """Retrieve all orders of a restaurant"""
 
