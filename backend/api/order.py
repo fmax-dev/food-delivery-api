@@ -1,6 +1,6 @@
 import asyncio
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Path, Query, status
 
 from backend.api.dependencies import OrderServiceDep
 from backend.models.order import OrderStatus
@@ -51,7 +51,11 @@ async def get_several_orders(
 
 # Get a given order
 @order_router.get("/{id}", response_model=OrderRead)
-async def get_order(id: int, service: OrderServiceDep):
+async def get_order( 
+service: OrderServiceDep,
+# Validate the path ID as a positive 32-bit signed integer (max 2^31 - 1) and prevents invalid IDs and database integer overflow errors before querying.
+id: int = Path(ge=1, le=2_147_483_647, description="Unique resource ID (must be a positive 32-bit signed integer)")
+):
     """Retrieve an order based on a given ID"""
 
     order = await service.get_order(id)
@@ -105,9 +109,10 @@ order_body: OrderCreate,
 # Partially Update an Order
 @order_router.patch("/{id}", response_model=OrderRead)
 async def update_order(
-id: int, 
 service: OrderServiceDep,
-body: OrderUpdate
+body: OrderUpdate,
+# Validate the path ID as a positive 32-bit signed integer (max 2^31 - 1) and prevents invalid IDs and database integer overflow errors before querying.
+id: int = Path(ge=1, le=2_147_483_647, description="Unique resource ID (must be a positive 32-bit signed integer)")
 ):
     """Partially update an order"""
 
@@ -124,7 +129,11 @@ body: OrderUpdate
 
 # Delete a given order
 @order_router.delete("/{id}")
-async def delete_order(id: int, service: OrderServiceDep):
+async def delete_order(
+service: OrderServiceDep,
+# Validate the path ID as a positive 32-bit signed integer (max 2^31 - 1) and prevents invalid IDs and database integer overflow errors before querying.
+id: int = Path(ge=1, le=2_147_483_647, description="Unique resource ID (must be a positive 32-bit signed integer)")
+):
     """Delete a given order"""
 
     await service.delete_order(id)

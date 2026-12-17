@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Path, Query, status
 
 from backend.api.dependencies import OrderServiceDep, RestaurantServiceDep
 from backend.models.order import OrderStatus
@@ -42,8 +42,9 @@ offset: int = Query(0, ge=50)
 # List a given restaurant
 @restaurant_router.get("/{id}", response_model=RestaurantRead)
 async def get_restaurant(
-service: RestaurantServiceDep, 
-id: int
+service: RestaurantServiceDep,
+# Validate the path ID  as a positive 32-bit signed integer (max 2^31 - 1) and prevents invalid IDs or database integer overflow errors before querying.
+id: int = Path(ge=1, le=2_147_483_647, description="Unique resource ID (must be a positive 32-bit signed integer).")
 ):
     """Retrieve a specific restaurant with a given id"""
 
@@ -72,10 +73,11 @@ restaurant_body: RestaurantCreate
 
 # Partially Update a Restaurant
 @restaurant_router.patch("/{id}", response_model=RestaurantRead)
-async def update_restaurant(
-id: int,        
+async def update_restaurant(  
 service: RestaurantServiceDep, 
-body: RestaurantUpdate
+body: RestaurantUpdate,
+# Validate the path ID as a positive 32-bit signed integer (max 2^31 - 1) and prevents invalid IDs and database integer overflow errors before querying.
+id: int = Path(ge=1, le=2_147_483_647, description="Unique resource ID (must be a positive 32-bit signed integer)")
 ):
     """Update a restaurant with partial data"""
 
@@ -94,9 +96,10 @@ body: RestaurantUpdate
 
 # Delete a Restaurant
 @restaurant_router.delete("/{id}")
-async def delete_restaurant(
-id: int, 
-service: RestaurantServiceDep
+async def delete_restaurant( 
+service: RestaurantServiceDep,
+# Validate the path ID as a positive 32-bit signed integer (max 2^31 - 1) and prevents invalid IDs and database integer overflow errors before querying.
+id: int = Path(ge=1, le=2_147_483_647, description="Unique resource ID (must be a positive 32-bit signed integer)")
 ):
     """Delete a given restaurant"""
 
@@ -106,9 +109,10 @@ service: RestaurantServiceDep
 # List all orders of a restaurant
 @restaurant_router.get("/{id}/orders", response_model=list[OrderRead])
 async def list_restaurant_orders(
-id: int,
 service: RestaurantServiceDep,
 order_service: OrderServiceDep,
+# Validate the path ID as a positive 32-bit signed integer (max 2^31 - 1) and prevents invalid IDs and database integer overflow errors before querying.
+id: int = Path(ge=1, le=2_147_483_647, description="Unique resource ID (must be a positive 32-bit signed integer)"),
 status_filter: OrderStatus | None = Query(default=None, alias="status"),  # noqa: B008
 min_price: float | None = None,
 max_price: float | None = None,

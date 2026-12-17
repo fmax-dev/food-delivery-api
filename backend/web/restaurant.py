@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Path, Request, status
 
 from backend.api.dependencies import OrderServiceDep, RestaurantServiceDep
 from backend.web.template import templates
@@ -22,9 +22,10 @@ async def list_restaurants(
 @restaurant_router.get("/restaurants/{id}")
 async def restaurant_detail(
 	request: Request,
-	id: int,
 	service: RestaurantServiceDep,
 	order_service: OrderServiceDep,
+	# Validate the path ID as a positive 32-bit signed integer (max 2^31 - 1) and prevents invalid IDs and database integer overflow errors before querying.
+	id: int = Path(ge=1, le=2_147_483_647, description="Unique resource ID (must be a positive 32-bit signed integer)")
 ):
 	restaurant = await service.get_restaurant(id)
 
