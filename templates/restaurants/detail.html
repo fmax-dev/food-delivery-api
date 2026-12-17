@@ -13,7 +13,7 @@
     <span class="rating">{{ restaurant.rating if restaurant.rating is not none else "No rating" }}</span>
 </div>
 
-<h2>Orders <span class="count">{{ orders|length }}</span></h2>
+<h2>Orders <span class="count">{{ pager.total }}</span></h2>
 {% if orders %}
 <div class="table-wrap">
     <table>
@@ -40,4 +40,5 @@
 {% else %}
 <p class="empty">No orders for this restaurant.</p>
 {% endif %}
+{% include "_pager.html" %}
 {% endblock %}

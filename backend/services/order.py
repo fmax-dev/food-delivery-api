@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlmodel import select
+from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from backend.models.order import Order, OrderStatus
@@ -67,11 +67,23 @@ class OrderService:
         if max_price is not None:
             statement = statement.where(Order.total_price <= max_price)
 
-        statement = statement.limit(limit).offset(offset)
+        # Without a fixed order, LIMIT/OFFSET pages can repeat or skip rows
+        statement = statement.order_by(Order.id).limit(limit).offset(offset)
 
         result = await self.session.exec(statement)
 
         return result.all()
+
+    # Count Orders
+    async def count_orders(self, restaurant_id: int | None = None) -> int:
+        statement = select(func.count()).select_from(Order)
+
+        if restaurant_id is not None:
+            statement = statement.where(Order.restaurant_id == restaurant_id)
+
+        result = await self.session.exec(statement)
+
+        return result.one()
 
     # List Orders for Restaurant
     async def list_for_restaurant(self,

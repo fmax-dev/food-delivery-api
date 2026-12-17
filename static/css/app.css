@@ -252,6 +252,20 @@ a.row-link:hover { color: var(--accent); }
   border-radius: var(--radius);
 }
 
+/* — Pager ——————————————————————————————————————————————————
+   "← Previous · Page 2 of 3 · Next →" under a table. The template renders
+   nothing at all when everything fits on one page. */
+.pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-top: var(--s4);
+  font-size: var(--text-sm);
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+.pager__next { justify-self: end; }
+
 /* — Small screens ————————————————————————————————————————— */
 @media (max-width: 40rem) {
   .page { padding: var(--s5) var(--s4); }

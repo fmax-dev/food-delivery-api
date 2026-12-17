@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-head">
     <h1>Orders</h1>
-    <span class="count">{{ orders|length }}</span>
+    <span class="count">{{ pager.total }}</span>
 </div>
 
 {% if orders %}
@@ -36,4 +36,5 @@
 {% else %}
 <p class="empty">No orders found.</p>
 {% endif %}
+{% include "_pager.html" %}
 {% endblock %}

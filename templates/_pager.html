@@ -1,0 +1,15 @@
+{% if pager.pages > 1 %}
+<nav class="pager" aria-label="Pagination">
+    {% if pager.has_previous %}
+    <a href="?page={{ pager.number - 1 }}" rel="prev">&larr; Previous</a>
+    {% else %}
+    <span></span>
+    {% endif %}
+    <span>Page {{ pager.number }} of {{ pager.pages }}</span>
+    {% if pager.has_next %}
+    <a class="pager__next" href="?page={{ pager.number + 1 }}" rel="next">Next &rarr;</a>
+    {% else %}
+    <span></span>
+    {% endif %}
+</nav>
+{% endif %}

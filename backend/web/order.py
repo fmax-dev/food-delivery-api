@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request
 
 from backend.api.dependencies import OrderServiceDep, RestaurantServiceDep
+from backend.web.pagination import PAGE_SIZE, Pager
 from backend.web.template import templates
 
 order_router = APIRouter()
@@ -11,12 +12,14 @@ async def list_orders(
     request: Request,
     service: OrderServiceDep,
     restaurant_service: RestaurantServiceDep,
+    page: int = 1,
 ):
-    orders = await service.list_orders()
+    pager = Pager.for_request(page, await service.count_orders())
+    orders = await service.list_orders(limit=PAGE_SIZE, offset=pager.offset)
     restaurants = await restaurant_service.list_restaurants(limit=1000)
     restaurant_names = {restaurant.id: restaurant.name for restaurant in restaurants}
     return templates.TemplateResponse(
         request,
         "orders/list.html",
-        {"orders": orders, "restaurant_names": restaurant_names},
+        {"orders": orders, "restaurant_names": restaurant_names, "pager": pager},
     )

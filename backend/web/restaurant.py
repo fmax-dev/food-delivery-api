@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Path, Request, status
 
 from backend.api.dependencies import OrderServiceDep, RestaurantServiceDep
+from backend.web.pagination import PAGE_SIZE, Pager
 from backend.web.template import templates
 
 restaurant_router = APIRouter()
@@ -10,12 +11,14 @@ restaurant_router = APIRouter()
 async def list_restaurants(
 	request: Request,
 	service: RestaurantServiceDep,
+	page: int = 1,
 ):
-	restaurants = await service.list_restaurants()
+	pager = Pager.for_request(page, await service.count_restaurants())
+	restaurants = await service.list_restaurants(limit=PAGE_SIZE, offset=pager.offset)
 	return templates.TemplateResponse(
 		request,
 		"restaurants/list.html",
-		{"restaurants": restaurants},
+		{"restaurants": restaurants, "pager": pager},
 	)
 
 
@@ -25,7 +28,8 @@ async def restaurant_detail(
 	service: RestaurantServiceDep,
 	order_service: OrderServiceDep,
 	# Validate the path ID as a positive 32-bit signed integer (max 2^31 - 1) and prevents invalid IDs and database integer overflow errors before querying.
-	id: int = Path(ge=1, le=2_147_483_647, description="Unique resource ID (must be a positive 32-bit signed integer)")
+	id: int = Path(ge=1, le=2_147_483_647, description="Unique resource ID (must be a positive 32-bit signed integer)"),
+	page: int = 1,
 ):
 	restaurant = await service.get_restaurant(id)
 
@@ -35,10 +39,13 @@ async def restaurant_detail(
 			detail="Restaurant not found",
 		)
 
-	orders = await order_service.list_for_restaurant(id)
+	pager = Pager.for_request(page, await order_service.count_orders(restaurant_id=id))
+	orders = await order_service.list_for_restaurant(
+		id, limit=PAGE_SIZE, offset=pager.offset
+	)
 	return templates.TemplateResponse(
 		request,
 		"restaurants/detail.html",
-		{"restaurant": restaurant, "orders": orders},
+		{"restaurant": restaurant, "orders": orders, "pager": pager},
 	)
 

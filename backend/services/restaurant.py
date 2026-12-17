@@ -1,5 +1,5 @@
 from fastapi import HTTPException, status
-from sqlmodel import select
+from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from backend.models.order import Order
@@ -35,10 +35,17 @@ class RestaurantService:
         if name_search is not None:
             statement = statement.where(Restaurant.name.ilike(f"%{name_search}%"))
 
-        statement = statement.limit(limit).offset(offset)
+        # Without a fixed order, LIMIT/OFFSET pages can repeat or skip rows
+        statement = statement.order_by(Restaurant.id).limit(limit).offset(offset)
 
         result = await self.session.exec(statement)
         return result.all()
+
+    # Count Restaurants
+    async def count_restaurants(self) -> int:
+        result = await self.session.exec(select(func.count()).select_from(Restaurant))
+
+        return result.one()
 
     # Add a Restaurant
     async def add_restaurant(self, restaurant_create: RestaurantCreate
