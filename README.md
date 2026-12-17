@@ -9,13 +9,14 @@ I built it to get hands-on with FastAPI, async database work, and a layered app 
 - Create, view, update, and delete restaurants and orders through the JSON API.
 - Filter restaurants by cuisine, whether they’re open, or a case-insensitive name search.
 - Filter orders by status, restaurant, or price range.
-- Paginate collection endpoints.
+- Paginate collection endpoints and the website’s list pages.
 - View a restaurant’s orders through a nested endpoint.
-- Validate restaurant ratings, order prices, and item summaries.
-- Apply a few business rules, like preventing deletion of restaurants with orders.
+- Validate ratings, prices, ID ranges, page sizes, and required text fields.
+- Enforce business rules, like keeping order statuses on the delivery flow, refusing orders for closed restaurants, and preventing deletion of restaurants with orders.
 - Fetch multiple orders concurrently with `asyncio.TaskGroup`.
-- Browse read-only restaurant and order pages rendered with Jinja2.
+- Browse read-only restaurant and order pages rendered with Jinja2, with HTML error pages for the website.
 - Explore the API with FastAPI’s docs or Scalar.
+- Check the order status rules, pagination, and error pages with a pytest suite.
 
 ## Technology
 
@@ -26,6 +27,7 @@ I built it to get hands-on with FastAPI, async database work, and a layered app 
 - Pydantic Settings
 - Jinja2
 - `uv` for dependency and virtual-environment management
+- pytest and aiosqlite for the tests (development dependencies)
 
 ## Get started
 
@@ -45,7 +47,13 @@ uv sync
 
 ### Set up PostgreSQL
 
-Create a `.env` file in the project root and fill in your PostgreSQL connection details. `POSTGRES_URL` has to build manually using your database user and password.
+Copy the example settings file to `.env` in the project root:
+
+```bash
+cp .env.example .env
+```
+
+Then fill in your PostgreSQL connection details. `POSTGRES_URL` has to be built manually from your database user and password. The file looks like this:
 
 ```dotenv
 POSTGRES_SERVER=localhost
@@ -66,6 +74,14 @@ uv run fastapi dev backend/main.py
 
 When the app starts, it creates the SQLModel tables if they don’t exist. That’s handy while developing. For a production app, I’d use a migration tool like Alembic to manage database changes.
 
+### Run the tests
+
+```bash
+uv run pytest
+```
+
+The tests run the real app against a temporary SQLite database, so they don’t need PostgreSQL or a `.env` file and never touch the data.
+
 ## Using the application
 
 Once the server is running, you can visit:
@@ -78,6 +94,8 @@ Once the server is running, you can visit:
 
 The JSON API lives under `/api`. The HTML pages have their own paths and call the services directly, without making an HTTP request back to the API.
 
+The list pages show 25 rows at a time, with Previous and Next links; you can also add `?page=2` to the address yourself. Errors on the website, like a restaurant that doesn’t exist, show an HTML error page, the `/api` routes returns JSON.
+
 ## API overview
 
 The endpoints below use the local server address, `http://127.0.0.1:8000`.
@@ -86,7 +104,7 @@ The endpoints below use the local server address, `http://127.0.0.1:8000`.
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `GET` | `/api/restaurant` | List restaurants; optionally filter by `cuisine_type`, `is_open`, or `name_search`, with `limit` and `offset` pagination. |
+| `GET` | `/api/restaurant` | List restaurants; optionally filter by `cuisine_type`, `is_open`, or `name_search`, with `limit` (1 to 100, default 50) and `offset` (0 or more) pagination. |
 | `GET` | `/api/restaurant/{id}` | Retrieve a restaurant by ID. |
 | `POST` | `/api/restaurant` | Create a restaurant. |
 | `PATCH` | `/api/restaurant/{id}` | Partially update a restaurant. |
@@ -97,15 +115,23 @@ The endpoints below use the local server address, `http://127.0.0.1:8000`.
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `GET` | `/api/order` | List orders; optionally filter by `status`, `restaurant_id`, `min_price`, or `max_price`, with `limit` and `offset` pagination. |
+| `GET` | `/api/order` | List orders; optionally filter by `status`, `restaurant_id`, `min_price`, or `max_price`, with `limit` (1 to 100, default 50) and `offset` (0 or more) pagination. |
 | `GET` | `/api/order/latest` | Retrieve the most recently created order. |
 | `GET` | `/api/order/{id}` | Retrieve an order by ID. |
-| `GET` | `/api/order/bulk?ids=1&ids=2&ids=3` | Retrieve existing orders for repeated `ids` query parameters. Lookups run concurrently and use separate database sessions. |
-| `POST` | `/api/order` | Create an order for an existing restaurant. |
-| `PATCH` | `/api/order/{id}` | Update an order's status or delivery address. |
-| `DELETE` | `/api/order/{id}` | Delete an order, subject to its delivery status. |
+| `GET` | `/api/order/bulk?ids=1&ids=2&ids=3` | Retrieve existing orders for 1 to 50 repeated `ids` query parameters. Lookups run concurrently and use separate database sessions. |
+| `POST` | `/api/order` | Create an order for an existing restaurant that’s open. |
+| `PATCH` | `/api/order/{id}` | Update an order's status or delivery address. Status changes have to follow the delivery flow described below. |
+| `DELETE` | `/api/order/{id}` | Delete an order that isn't out for delivery. |
 
 The `/latest` and `/bulk` routes come before `/{id}` in the router so FastAPI doesn’t mistake those words for order IDs.
+
+### Rules the API enforces
+
+- **IDs and paging:** IDs have to be positive 32-bit integers, `limit` has to be from 1 to 100, and `offset` can’t be negative. Anything else gets a `422` response.
+- **Required fields:** Restaurant names, cuisine types, customer names, item summaries, and delivery addresses can’t be blank when you create them. Ratings run from 0 to 5, order totals from 0 to 500, and item summaries are limited to 100 characters.
+- **Orders need an open restaurant:** Creating an order for a restaurant that doesn’t exist returns `404`, and for one that’s closed, `409`.
+- **Order statuses follow the delivery flow:** `placed` → `preparing` → `out_for_delivery` → `delivered`. An order can also be cancelled while it’s `placed` or `preparing`. Repeating the current status is fine, but any other change returns `409`, and so does editing a cancelled order.
+- **Some deletes are blocked:** You can’t delete a restaurant that has orders, or an order that’s out for delivery. Both return `400`.
 
 ## Architecture
 
@@ -117,17 +143,20 @@ backend/
 ├── models/     # SQLModel database models and relationships
 ├── schemas/    # API request and response schemas
 ├── services/   # Database operations and application rules
-├── web/        # Jinja2 page routes and template setup
+├── web/        # Jinja2 page routes, pagination, and error pages
 └── main.py     # FastAPI app, lifespan, and router registration
 
 templates/      # Jinja2 HTML templates
 static/         # CSS and other static assets
+tests/          # pytest suite (runs against a temporary SQLite database)
 ```
 
 The API and web routes share the same service dependencies. The web pages are read-only for now, and the API is kept separate so the page layer can be replaced later without reworking the core application.
 
 ## Scope and next steps
 
-This is a learning project, not a production-ready ordering system. There’s no authentication, authorization, HTML form submissions, automated test suite, or database migration setup yet. Orders store their items as a summary string rather than as separate menu items or order lines.
+This is a learning project, not a production-ready ordering system. There’s no authentication, authorization, HTML form submissions, or database migration setup yet. Orders store their items as a summary string rather than as separate menu items or order lines.
 
-Things I’d like to explore next include adding automated tests and migrations, building out authentication, and giving orders proper line items.
+The test suite covers the order status rules, pagination, and the error pages. It runs against SQLite, so it doesn’t exercise PostgreSQL-specific behavior, and it doesn’t cover every endpoint yet.
+
+Things I’d like to explore next include widening the tests (including running them against PostgreSQL), adding migrations, building out authentication, and giving orders proper line items.
