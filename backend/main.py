@@ -7,6 +7,7 @@ from scalar_fastapi import get_scalar_api_reference
 
 from backend.api.router import api_router
 from backend.db.session import create_db_tables
+from backend.web.errors import register_error_pages
 from backend.web.router import web_router
 from backend.web.template import BASE_DIR
 
@@ -18,6 +19,7 @@ async def lifespan_handler(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan_handler)
 
+register_error_pages(app)
 
 app.include_router(api_router)
 app.include_router(web_router)

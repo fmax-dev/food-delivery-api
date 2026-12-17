@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}{{ status_code }} | Food Delivery{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>{{ status_code }}</h1>
+</div>
+<p class="empty">{{ message }}</p>
+<p class="muted"><a href="/restaurants">&larr; Back to restaurants</a></p>
+{% endblock %}
