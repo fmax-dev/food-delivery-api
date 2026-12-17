@@ -32,7 +32,7 @@ async def get_latest_order(service: OrderServiceDep):
 @order_router.get("/bulk", response_model=list[OrderRead])
 async def get_several_orders(
     service: OrderServiceDep,
-    ids: list[int] = Query(...),
+    ids: list[int] = Query(..., min_length=1, max_length=50),
 ):
     async with asyncio.TaskGroup() as tg:
         tasks = [
