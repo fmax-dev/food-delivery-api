@@ -93,6 +93,12 @@ class OrderService:
                 detail="Restaurant not found!"
             )
 
+        if not restaurant.is_open:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Restuarant already closed!"
+            )
+
         # Converting Pydantic data into an unpacked dictionary for the SQLAlchemy model
         new_order = Order(
             **order_create.model_dump(),
