@@ -9,6 +9,15 @@ from backend.models.restaurant import Restaurant
 from backend.schemas.order import OrderCreate
 from backend.db.session import async_session
 
+# For each status, the statuses an order is allowed to move to next
+ALLOWED_STATUS_CHANGES: dict[OrderStatus, set[OrderStatus]] = {
+    OrderStatus.placed: {OrderStatus.preparing, OrderStatus.cancelled},
+    OrderStatus.preparing: {OrderStatus.out_for_delivery, OrderStatus.cancelled},
+    OrderStatus.out_for_delivery: {OrderStatus.delivered},
+    OrderStatus.delivered: set(),
+    OrderStatus.cancelled: set(),
+}
+
 
 class OrderService:
     def __init__(self, session: AsyncSession):
@@ -132,6 +141,19 @@ class OrderService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Cannot update a cancelled order!"
             )
+
+        # A status can only move along the delivery flow (repeating it is fine)
+        new_status = update_data.get("status")
+
+        if new_status is not None and new_status != updated_order.status:
+            if new_status not in ALLOWED_STATUS_CHANGES[updated_order.status]:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=(
+                        f"Cannot change an order from '{updated_order.status.value}' "
+                        f"to '{new_status.value}'!"
+                    )
+                )
 
         # If all check passed, then we update order
         updated_order.sqlmodel_update(update_data)
