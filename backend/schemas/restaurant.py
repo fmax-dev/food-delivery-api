@@ -4,8 +4,8 @@ from pydantic import BaseModel, Field
 
 
 class RestaurantBase(BaseModel):
-    name: str
-    cuisine_type: str
+    name: str = Field(min_length=1)
+    cuisine_type: str = Field(min_length=1)
     is_open: bool = Field(default=True)
     rating: float | None = Field(default=None, ge=0, le=5)
 
