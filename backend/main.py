@@ -17,12 +17,14 @@ async def lifespan_handler(app: FastAPI):
     await create_db_tables()
     yield
 
-app = FastAPI(lifespan=lifespan_handler)
+app = FastAPI(
+title="Food Delivry API", lifespan=lifespan_handler
+)
 
 register_error_pages(app)
 
 app.include_router(api_router)
-app.include_router(web_router)
+app.include_router(web_router, include_in_schema=False)
 
 
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
