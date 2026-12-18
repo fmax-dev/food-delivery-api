@@ -18,7 +18,7 @@ async def lifespan_handler(app: FastAPI):
     yield
 
 app = FastAPI(
-title="Food Delivry API", lifespan=lifespan_handler
+title="Food Delivery API", lifespan=lifespan_handler
 )
 
 register_error_pages(app)

@@ -74,6 +74,30 @@ uv run fastapi dev backend/main.py
 
 When the app starts, it creates the SQLModel tables if they don’t exist. That’s handy while developing. For a production app, I’d use a migration tool like Alembic to manage database changes.
 
+### Add demo data
+
+The seed script adds 12 sample orders. It doesn’t create restaurants, so with the app running, first create these with `POST /api/restaurant` (from <http://127.0.0.1:8000/docs> or <http://127.0.0.1:8000/scalar>) and leave them open:
+
+- Basil & Ember
+- Nori Corner
+- Casa Paprika
+- Little Saffron
+- Crumb & Kettle
+
+For example:
+
+```json
+{"name": "Basil & Ember", "cuisine_type": "Italian", "is_open": true, "rating": 4.7}
+```
+
+Then, from the project root, run:
+
+```bash
+uv run python -m scripts.seed_demo_orders
+```
+
+The script writes to the database in your `.env` and creates orders through the same service as the API. If a restaurant is missing or closed, it says which one and creates nothing. Running it again won’t duplicate orders.
+
 ### Run the tests
 
 ```bash
@@ -86,6 +110,7 @@ The tests run the real app against a temporary SQLite database, so they don’t 
 
 Once the server is running, you can visit:
 
+- Home page (redirects to the restaurant list): <http://127.0.0.1:8000/>
 - Interactive OpenAPI documentation: <http://127.0.0.1:8000/docs>
 - Scalar API reference: <http://127.0.0.1:8000/scalar>
 - Health check: <http://127.0.0.1:8000/health>
@@ -94,7 +119,7 @@ Once the server is running, you can visit:
 
 The JSON API lives under `/api`. The HTML pages have their own paths and call the services directly, without making an HTTP request back to the API.
 
-The list pages show 25 rows at a time, with Previous and Next links; you can also add `?page=2` to the address yourself. Errors on the website, like a restaurant that doesn’t exist, show an HTML error page, the `/api` routes returns JSON.
+The list pages show 25 rows at a time, with Previous and Next links; you can also add `?page=2` to the address yourself. Errors on the website, like a restaurant that doesn’t exist, show an HTML error page, while the `/api` routes return JSON.
 
 ## API overview
 
@@ -148,6 +173,7 @@ backend/
 
 templates/      # Jinja2 HTML templates
 static/         # CSS and other static assets
+scripts/        # Seed script for demo orders
 tests/          # pytest suite (runs against a temporary SQLite database)
 ```
 
