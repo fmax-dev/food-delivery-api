@@ -37,11 +37,6 @@ def get_health():
     return {"status": "Ok"}
 
 
-# root
-@app.get("/")
-def read_root():
-    return {"message": "Food Delivery API"}
-
 ### Scalar Documentation
 @app.get("/scalar", response_class=HTMLResponse, include_in_schema=False)
 def get_scalar():
