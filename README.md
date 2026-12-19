@@ -1,5 +1,7 @@
 # Food Delivery API
 
+![Orders page listing each order’s customer, restaurant, status, total, and delivery address](assets/screenshots/orders-page.png)
+
 This is my practice project for managing restaurants and food delivery orders. It has an async JSON API backed by PostgreSQL, plus a small read-only web interface rendered with Jinja2.
 
 I built it to get hands-on with FastAPI, async database work, and a layered app structure. API routes pass work to service classes, which use SQLModel and an async database session. Pydantic schemas handle request and response data. The bulk-order endpoint is a chance to practice running async database lookups concurrently.
@@ -17,6 +19,20 @@ I built it to get hands-on with FastAPI, async database work, and a layered app 
 - Browse read-only restaurant and order pages rendered with Jinja2, with HTML error pages for the website.
 - Explore the API with FastAPI’s docs or Scalar.
 - Check the order status rules, pagination, and error pages with a pytest suite.
+
+## Screenshots
+
+**Restaurants page**
+
+![Restaurants page showing each restaurant’s cuisine, open state, and rating](assets/screenshots/restaurants-page.png)
+
+**API reference in Scalar**
+
+![Scalar API reference showing the restaurant and order endpoints](assets/screenshots/api-reference.png)
+
+**A business rule in action:** deleting a restaurant that still has orders returns `400`.
+
+![A delete request for a restaurant with orders, answered with 400 Bad Request](assets/screenshots/delete-blocked.png)
 
 ## Technology
 
